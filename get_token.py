@@ -36,5 +36,8 @@ data = urllib.parse.urlencode({"code": got["code"], "client_id": c["client_id"],
 tok = json.loads(urllib.request.urlopen("https://oauth2.googleapis.com/token", data).read())
 if "refresh_token" not in tok:
     sys.exit("No refresh token returned. Remove the app's access at myaccount.google.com/permissions and run again.")
-open("refresh_token.txt", "w").write(tok["refresh_token"])
-print("Saved refresh_token.txt")
+import subprocess
+# straight into GitHub secrets: never printed, never written to disk
+for name, val in (("YT_REFRESH_TOKEN", tok["refresh_token"]), ("YT_CLIENT_ID", c["client_id"]), ("YT_CLIENT_SECRET", c["client_secret"])):
+    subprocess.run(["gh", "secret", "set", name, "-R", "Mido-175/youtube-autoreply"], input=val.encode(), check=True)
+print("Secrets saved in GitHub. Now delete client_secret*.json from Downloads.")

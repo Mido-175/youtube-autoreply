@@ -22,7 +22,7 @@ import urllib.request
 import urllib.error
 
 API = "https://www.googleapis.com/youtube/v3"
-MAX_PER_RUN = 20
+MAX_PER_RUN = 5
 MAX_AGE_DAYS = 30
 
 # Fixed texts, approved by the owner. {link} = the gift chart.
@@ -131,14 +131,14 @@ def recent_threads(tok, channel_id):
 
 
 def main():
-    dry = os.environ.get("DRY_RUN") == "1"
+    dry = os.environ.get("DRY_RUN", "1").strip() != "0"  # fail safe: live only when exactly "0"
     link = os.environ.get("GIFT_URL", "").strip()
     if not link.startswith("https://"):
         sys.exit("GIFT_URL missing or not https")
     tok = access_token()
     me = get(tok, "channels", part="id,snippet", mine="true")["items"][0]
     channel_id = me["id"]
-    print(f"channel: {me['snippet']['title']} ({channel_id}) dry_run={dry}")
+    print(f"dry_run={dry}")
     sent = checked = 0
     for th in recent_threads(tok, channel_id):
         top = th["snippet"]["topLevelComment"]["snippet"]
@@ -150,8 +150,7 @@ def main():
         if thread_has_our_reply(tok, th, channel_id):
             continue
         text = pick_reply(th["id"], link)
-        who = top.get("authorDisplayName", "?")
-        print(f"REPLY -> {who} on video {th['snippet'].get('videoId')} thread {th['id']}")
+        print(f"REPLY -> video {th['snippet'].get('videoId')} thread {th['id']}")  # no names/text: public logs
         if not dry:
             _http("POST", f"{API}/comments?part=snippet",
                   {"snippet": {"parentId": th["id"], "textOriginal": text}},
