@@ -1,0 +1,42 @@
+name: youtube-autoreply
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "1 = only print, do not reply"
+        default: "1"
+permissions:
+  contents: write
+concurrency:
+  group: autoreply
+  cancel-in-progress: false
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: python -m unittest test_reply_bot
+      - name: Reply
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          GIFT_URL: ${{ vars.GIFT_URL }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || vars.DRY_RUN || '0' }}
+        run: python reply_bot.py
+      - name: Keep the schedule alive (one commit per day)
+        run: |
+          d=$(date -u +%F)
+          if [ "$(cat last_run.txt 2>/dev/null)" != "$d" ]; then
+            echo "$d" > last_run.txt
+            git config user.name "autoreply-bot"
+            git config user.email "autoreply-bot@users.noreply.github.com"
+            git add last_run.txt && git commit -m "keepalive $d" && git push
+          fi
