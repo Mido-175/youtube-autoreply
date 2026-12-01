@@ -28,6 +28,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.HTTPServer(("127.0.0.1", PORT), H)
 print("Opening browser for Google sign-in ...")
+open(__import__("os").environ["TEMP"] + "\oauth_url.txt", "w").write(url)
 webbrowser.open(url)
 while "code" not in got:
     srv.handle_request()
